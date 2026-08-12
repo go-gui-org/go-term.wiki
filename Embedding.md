@@ -21,7 +21,8 @@ Add the module to your project:
 go get github.com/go-gui-org/go-term@latest
 ```
 
-Pin a minor version. go-term is pre-1.0, and minor bumps can add fields.
+Build against v0.9.0, the API-freeze release: what is documented is what
+v1.0.0 will keep, and breaking changes before 1.0 would ship as v0.10.0.
 
 ## The minimal embed
 
@@ -91,14 +92,17 @@ selects the built-in default.
 | `Identity` | Value for `TERM_PROGRAM`. Defaults to `go-term` |
 | `ScrollbackRows` | Scrollback cap. Zero means 5000, negative disables it |
 | `BellMode` | How BEL is signalled: `auto`, `audible`, `visual`, `both`, `none` |
+| `BellFlashDuration` | Visual-bell overlay duration. Zero is the built-in 100 ms, negative disables it |
 | `ScrollbarWidth` | Scrollbar thumb width in px. Negative hides the scrollbar |
 | `MinimumContrast` | WCAG ratio floor, 1.0–21.0, applied at render time |
 | `MiddleClickPaste` | Middle-click pastes. Off by default |
 | `NotifyAfter` | Notify when a long command finishes while you look away |
+| `CursorBlink` | Force cursor blinking on or off, overriding the child's DECSCUSR request. Nil honors the child |
 | `AllowOSC52Write` | Permit child programs to write the clipboard. Off by default |
 | `DisableGraphics` | Skip sixel, Kitty, and iTerm2 image decoding |
 | `NoWindowHandler` | Do not install a window event handler. Set for pane managers |
 | `DownloadDir` | Where OSC 1337 file transfers land. Empty disables transfers |
+| `OnDownload` | Receives each OSC 1337 download. Nil with `DownloadDir` set uses the built-in writer |
 | `RecordPath` | Start a session recording at this path |
 | `RecordInput` | Record keystrokes into recordings. Off by default |
 | `KeyBindings` | Override the default chords for term-level actions |
@@ -117,7 +121,7 @@ Use `Cfg.OnExit` to detect child death. Use `Term.Alive` to poll it.
 The exported methods are safe to call from any goroutine: `View`, `Close`,
 `Cwd`, `Theme`, `SetTheme`, `Rows`, `Cols`, `Write`, `PID`, `Alive`,
 `SetFocused`, `HandleWindowEvent`, `SetMinimumContrast`, `SetKeyBindings`,
-`StartRecording`, `StopRecording`, `SendInput`.
+`SetNotifyAfter`, `StartRecording`, `StopRecording`, `SendInput`.
 
 ## Callbacks
 
@@ -210,10 +214,11 @@ multi-pane window on top of `term`, and it reads the user config file.
 
 ```go
 ws, err := workspace.New(w, workspace.Cfg{
-	TextStyle: defaultTextStyle(),
-	Themes:    themeList(),
-	Identity:  "Falcon",
+	TextStyle:  defaultTextStyle(),
+	Themes:     themeList(),
+	Identity:   "Falcon",
 	ConfigPath: "",
+	SavePath:   defaultSavePath, // where Cmd+S writes the layout
 })
 if err != nil {
 	log.Fatal(err)
@@ -227,6 +232,7 @@ w.UpdateView(ws.View)
 | ----- | ------- |
 | `Identity` | `TERM_PROGRAM` for every pane. Defaults to `go-term` |
 | `ConfigPath` | Path to the user config file. Empty uses the default location |
+| `SavePath` | Where `Cmd+S` writes the layout. Empty uses the default workspace path |
 | `RecordDir` | Where `Cmd+Shift+R` recordings land |
 | `RecordInput` | Record keystrokes into recordings |
 | `DownloadDir` | Where OSC 1337 transfers land. Empty disables them |
@@ -241,7 +247,9 @@ title, exit, and broadcast input.
 
 `Workspace.Save(path)` writes the tab and pane layout to a JSON file,
 atomically. `workspace.Restore(w, cfg, path)` rebuilds the workspace from
-that file.
+that file. The `workspace.save` command (default `Cmd+S`) triggers the
+save at runtime; it writes to `Cfg.SavePath` when set, else the default
+workspace path.
 
 `Restore` falls back to a fresh workspace on a missing, unparseable, or
 version-mismatched file. A bad workspace file never blocks startup.
@@ -285,17 +293,43 @@ replay, which makes recordings the preferred way to file a bug report.
 Record them with `StartRecording`, or with falcon's `Cmd+Shift+R`. The
 `gotermrec` CLI inspects and converts them. See [Usage](Usage).
 
+## Latency instrumentation
+
+`GOTERM_LATENCY` turns "typing feels laggy" into an attributable number.
+Set it to `1` (or to a sample-batch size) and every 25 keystrokes logs
+percentiles for the spans a keystroke passes through: `key→echo` (the
+child's round-trip), `echo→wake` (the reader goroutine to the main thread
+picking the repaint up), `wake→paint` (the frame itself), and their total,
+alongside how long `onDraw` ran and how many PTY reads landed while the
+keystroke was outstanding. Off by default and inert when off. The numbers
+are a lower bound: GPU submit, compositor, and vsync are invisible from
+inside the process.
+
+```bash
+GOTERM_LATENCY=1 go run . # in examples/falcon
+```
+
 ## API stability
 
-go-term is pre-1.0, and the contract is deliberate:
+The public surface is frozen at v0.9.0, the release where the export audit
+and Godoc pass landed: what is documented is what v1.0.0 will keep. Build
+against v0.9.0; breaking changes before 1.0 would ship as v0.10.0.
 
-- `Cfg` fields: new fields can appear. Renames and removals go through a
-  deprecation cycle. New fields are zero-value-safe.
-- `Term` methods: new methods can appear. Existing signatures stay.
+The kept surface is deliberately small — the widget, themes, actions,
+recording and replay, the live setters, and the activity/input taps.
+Everything documented on pkg.go.dev is stable; names not documented there
+are internal:
+
 - `Term` is an opaque handle. All fields are unexported. Embedders interact
   through methods only.
+- `term/workspace` keeps `Workspace`, `New`, `Restore`, `Close`, `View`,
+  `Cfg`, `Save`, `DefaultWorkspacePath`, `DefaultConfigPath`,
+  `LiveTermCount`, and `ActivePane`. The per-tab and keyboard-command
+  methods (`AddTab`, `SplitPane`, `NextPane`, and the rest) are unexported:
+  a pane manager is one window with one workspace, and its commands run
+  through the keybindings.
 - Import only the `term` package. The source-file organisation is not a
   contract.
 
-Pin a minor version in `go.mod`. Use `Cfg` zero values for everything you do
+Pin v0.9.0 or newer in `go.mod`. Use `Cfg` zero values for everything you do
 not set. Read the changelog before a minor upgrade.

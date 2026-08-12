@@ -6,9 +6,9 @@ You embed it into an app the way you embed a text widget. What you get is
 a real terminal: a shell over a PTY, rendered cell by cell through a
 GPU-accelerated `gui.DrawCanvas`.
 
-It targets macOS, Linux, and Windows (ConPTY). It is pre-1.0, and the API
-is deliberately small and stable. See [Embedding](Embedding) for the
-contract.
+It targets macOS, Linux, and Windows (ConPTY). The public API is frozen at
+v0.9.0: what is documented is what v1.0.0 will keep. See
+[Embedding](Embedding) for the contract.
 
 ## Terminal support
 

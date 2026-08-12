@@ -16,6 +16,7 @@ binding table, so it is always accurate for your config.
 | `Cmd+Ctrl+←↑↓→` | Resize the split |
 | `Cmd+T` / `Cmd+Shift+W` / `Cmd+Ctrl+W` | New tab / close pane / close tab |
 | `Cmd+1`…`Cmd+9`, `Cmd+Shift+[` / `]` | Select tab, previous / next tab |
+| `Cmd+S` / `Cmd+Shift+S` | Save the workspace layout |
 
 New tabs and splits inherit the focused pane's working directory. That
 needs the OSC 7 report the shell integration hooks emit. See below.

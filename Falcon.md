@@ -96,6 +96,7 @@ go-term config directory.
 
 - Restore falls back to a fresh workspace on a missing, unparseable, or
   version-mismatched file. A bad workspace file never blocks startup.
+- `Cmd+S` saves the layout to the same file the quit path writes.
 - Saving happens on both quit paths: the close request and the last shell
   exiting.
 - With live shells open, quitting asks for confirmation first.

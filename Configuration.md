@@ -103,9 +103,9 @@ corpus equivalent, so existing config files keep working.
 
 A light theme also switches falcon's window chrome to light, and tells any
 child app subscribed to mode 2031 that the color scheme changed. A neovim
-or delta that follows the terminal re-themes itself along with it.
-`COLORFGBG` is set at spawn from the startup theme, which is how vim, less,
-and some prompts decide the same question. A child started under a dark
+or delta that tracks the terminal re-themes itself. `COLORFGBG` is set at
+spawn from the startup theme, which is how vim, less, and some prompts
+decide the same question. A child started under a dark
 theme still reports dark after a switch, because the variable cannot change
 in a running process.
 

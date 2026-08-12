@@ -18,8 +18,8 @@ binding table, so it is always accurate for your config.
 | `Cmd+1`…`Cmd+9`, `Cmd+Shift+[` / `]` | Select tab, previous / next tab |
 | `Cmd+S` / `Cmd+Shift+S` | Save the workspace layout |
 
-New tabs and splits inherit the focused pane's working directory. That
-needs the OSC 7 report the shell integration hooks emit. See below.
+New tabs and splits inherit the focused pane's working directory. This
+needs the OSC 7 report that the shell integration hooks emit. See below.
 
 ## Copy and paste
 
@@ -30,8 +30,8 @@ needs the OSC 7 report the shell integration hooks emit. See below.
 | `Cmd+Shift+Space` | Copy mode |
 
 Releasing a mouse selection copies it. There is no separate copy step for
-the mouse. On X11 the selection is also published as PRIMARY, the buffer
-middle click pastes. It is independent of the clipboard. `Cmd+C` and a
+the mouse. On X11 the selection is also published as PRIMARY. Middle click
+pastes that buffer. It is independent of the clipboard. `Cmd+C` and a
 mouse selection can hold two different values at once.
 
 `term.hints` labels every link in the pane with a letter. Press the letter
@@ -85,9 +85,8 @@ embedder registered, with a live preview. Falcon registers the built-in
 `Enter` to apply. The names are also valid for the `theme` key in the
 config file. See [Configuration](Configuration).
 
-A light theme switches falcon's window chrome to light. Children that
-follow the terminal, like neovim and delta, re-theme themselves along with
-it.
+A light theme switches falcon's window chrome to light. Applications that
+track the terminal's theme, like neovim and delta, re-theme themselves.
 
 ## Command palette
 
@@ -96,10 +95,10 @@ spans both registries: the `workspace.*` commands and the `term.*` actions
 of the focused pane. Type to filter, `Up`/`Down` to move, `Enter` to run,
 `Escape` to clear the filter and then to close.
 
-Actions you have unbound are not listed: the palette invokes an action by
-way of its chord, so an action with no chord has no way to run. The wheel
-scrolls the list without moving the selection, so a nudged mouse cannot
-retarget what `Enter` runs.
+Actions that you unbind are not listed. The palette invokes an action with
+its chord. An action without a chord cannot run. The wheel scrolls the
+list without moving the selection, so a nudged mouse cannot retarget what
+`Enter` runs.
 
 ## Broadcast input
 
@@ -123,9 +122,9 @@ never persists: a restored workspace starts with it off.
 
 A word is a run of non-blank characters with no punctuation class.
 Double-clicking grabs a whole path, URL, or `--flag=value` rather than
-stopping at every `/` or `-`. A logical line follows soft wraps, so
-triple-clicking one row of a wrapped paragraph selects all of it. Clicking
-a fourth time returns to character selection.
+stopping at every `/` or `-`. A logical line continues across soft wraps,
+so triple-clicking one row of a wrapped paragraph selects all of it.
+Clicking a fourth time returns to character selection.
 
 `middle-click-paste` defaults on for Linux, which has PRIMARY and the
 muscle memory that goes with it, and off for macOS and Windows. Where there
@@ -197,16 +196,16 @@ back through older failures and then wrap to the newest. A command whose
 shell reported no exit status never counts as a failure.
 
 `Cmd+Shift+O` selects exactly the output region of the command under the
-cursor and enters copy mode with that selection live, so `y` or `Cmd+C`
+cursor. It enters copy mode with that selection live. Then `y` or `Cmd+C`
 copies it. On a fresh prompt it selects the previous command's output,
 which is the usual case right after a command finishes.
 
 ### Long-command notifications
 
-Set `notify-after` in the config file, and a desktop notification fires
-when a command that ran at least that long finishes while you look
-somewhere else. A command that finishes in the pane you watch never
-notifies, because you saw it happen.
+Set `notify-after` in the config file. Then a desktop notification fires
+when a command finishes. The command must have run for at least that
+long, and you must look somewhere else. A command that finishes in the
+pane you watch never notifies, because you saw it happen.
 
 ```ini
 [general]

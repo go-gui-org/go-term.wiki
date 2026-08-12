@@ -159,7 +159,7 @@ The features that carry a working day are here:
   theme
 
 The rendering is GPU-accelerated, and the parser is verified against
-recorded byte streams, so flicker and protocol drift are treated as bugs
+recorded byte streams. Flicker and protocol drift are treated as bugs
 rather than facts of life. The shell integration is installed with one
 line in your rc file. See [Usage](Usage).
 

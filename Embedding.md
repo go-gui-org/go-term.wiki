@@ -21,8 +21,8 @@ Add the module to your project:
 go get github.com/go-gui-org/go-term@latest
 ```
 
-Build against v0.9.0, the API-freeze release: what is documented is what
-v1.0.0 will keep, and breaking changes before 1.0 would ship as v0.10.0.
+Build against v0.9.0, the API-freeze release. What the docs document is
+what v1.0.0 keeps. A breaking change before 1.0 ships as v0.10.0.
 
 ## The minimal embed
 
@@ -92,12 +92,12 @@ selects the built-in default.
 | `Identity` | Value for `TERM_PROGRAM`. Defaults to `go-term` |
 | `ScrollbackRows` | Scrollback cap. Zero means 5000, negative disables it |
 | `BellMode` | How BEL is signalled: `auto`, `audible`, `visual`, `both`, `none` |
-| `BellFlashDuration` | Visual-bell overlay duration. Zero is the built-in 100 ms, negative disables it |
+| `BellFlashDuration` | Visual-bell overlay duration. Zero uses the built-in 100 ms. Negative disables it |
 | `ScrollbarWidth` | Scrollbar thumb width in px. Negative hides the scrollbar |
 | `MinimumContrast` | WCAG ratio floor, 1.0–21.0, applied at render time |
 | `MiddleClickPaste` | Middle-click pastes. Off by default |
 | `NotifyAfter` | Notify when a long command finishes while you look away |
-| `CursorBlink` | Force cursor blinking on or off, overriding the child's DECSCUSR request. Nil honors the child |
+| `CursorBlink` | Force cursor blinking on or off. Nil honors the child's DECSCUSR request |
 | `AllowOSC52Write` | Permit child programs to write the clipboard. Off by default |
 | `DisableGraphics` | Skip sixel, Kitty, and iTerm2 image decoding |
 | `NoWindowHandler` | Do not install a window event handler. Set for pane managers |
@@ -248,8 +248,8 @@ title, exit, and broadcast input.
 `Workspace.Save(path)` writes the tab and pane layout to a JSON file,
 atomically. `workspace.Restore(w, cfg, path)` rebuilds the workspace from
 that file. The `workspace.save` command (default `Cmd+S`) triggers the
-save at runtime; it writes to `Cfg.SavePath` when set, else the default
-workspace path.
+save at runtime. It writes to `Cfg.SavePath` when set. Otherwise it uses
+the default workspace path.
 
 `Restore` falls back to a fresh workspace on a missing, unparseable, or
 version-mismatched file. A bad workspace file never blocks startup.
@@ -295,15 +295,20 @@ Record them with `StartRecording`, or with falcon's `Cmd+Shift+R`. The
 
 ## Latency instrumentation
 
-`GOTERM_LATENCY` turns "typing feels laggy" into an attributable number.
-Set it to `1` (or to a sample-batch size) and every 25 keystrokes logs
-percentiles for the spans a keystroke passes through: `key→echo` (the
-child's round-trip), `echo→wake` (the reader goroutine to the main thread
-picking the repaint up), `wake→paint` (the frame itself), and their total,
-alongside how long `onDraw` ran and how many PTY reads landed while the
-keystroke was outstanding. Off by default and inert when off. The numbers
-are a lower bound: GPU submit, compositor, and vsync are invisible from
-inside the process.
+`GOTERM_LATENCY` measures the delay between a keystroke and its frame.
+Set it to `1` (or to a sample-batch size). Every 25 keystrokes, go-term
+logs the percentiles for these spans:
+
+- `key→echo`: the round trip through the child
+- `echo→wake`: the reader goroutine to the main thread
+- `wake→paint`: the frame itself
+- the total of the three spans
+- the time that `onDraw` ran
+- the number of PTY reads that landed while the keystroke was outstanding
+
+The variable is off by default. It does nothing when off. The numbers are
+a lower bound: GPU submit, compositor, and vsync are invisible from inside
+the process.
 
 ```bash
 GOTERM_LATENCY=1 go run . # in examples/falcon
@@ -312,12 +317,12 @@ GOTERM_LATENCY=1 go run . # in examples/falcon
 ## API stability
 
 The public surface is frozen at v0.9.0, the release where the export audit
-and Godoc pass landed: what is documented is what v1.0.0 will keep. Build
-against v0.9.0; breaking changes before 1.0 would ship as v0.10.0.
+and Godoc pass landed. What the docs document is what v1.0.0 keeps. Build
+against v0.9.0. A breaking change before 1.0 ships as v0.10.0.
 
 The kept surface is deliberately small — the widget, themes, actions,
 recording and replay, the live setters, and the activity/input taps.
-Everything documented on pkg.go.dev is stable; names not documented there
+Everything that pkg.go.dev documents is stable. Names not documented there
 are internal:
 
 - `Term` is an opaque handle. All fields are unexported. Embedders interact
@@ -325,8 +330,8 @@ are internal:
 - `term/workspace` keeps `Workspace`, `New`, `Restore`, `Close`, `View`,
   `Cfg`, `Save`, `DefaultWorkspacePath`, `DefaultConfigPath`,
   `LiveTermCount`, and `ActivePane`. The per-tab and keyboard-command
-  methods (`AddTab`, `SplitPane`, `NextPane`, and the rest) are unexported:
-  a pane manager is one window with one workspace, and its commands run
+  methods (`AddTab`, `SplitPane`, `NextPane`, and the rest) are unexported.
+  A pane manager is one window with one workspace. Its commands run
   through the keybindings.
 - Import only the `term` package. The source-file organisation is not a
   contract.

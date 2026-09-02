@@ -91,8 +91,10 @@ shell, no workspace persistence.
 ## Workspace persistence
 
 Falcon saves its tab and pane layout on quit and restores it on the next
-launch, with no flags needed. The default file is `workspace.json` in the
-go-term config directory.
+launch, with no flags needed. Since v0.10 the default file is
+`workspace.json` beside the falcon config (`~/.config/falcon/workspace.json`;
+previously `~/.config/go-term/workspace.json`). The file need not exist on
+first launch.
 
 - Restore falls back to a fresh workspace on a missing, unparseable, or
   version-mismatched file. A bad workspace file never blocks startup.
@@ -104,17 +106,22 @@ go-term config directory.
 
 Point `--workspace` and `--save-workspace` at different files to keep a
 read-only template layout that startup restores but quit never overwrites.
+Migrating from a pre-0.10 install: move `~/.config/go-term/config` to
+`~/.config/falcon/config` and `workspace.json` the same way, or falcon
+starts fresh.
 
 ## Configuration
 
-Falcon reads the shared go-term config file: an INI at
-`~/.config/go-term/config`, parsed by `term/workspace`, not by falcon
-itself. Font, theme, scrollback, bell, scrollbar, keybindings, and the
-child environment are all set there.
+Falcon reads its own INI at `~/.config/falcon/config` (since v0.10;
+previously the shared `~/.config/go-term/config`), parsed by
+`term/workspace`, not by falcon itself. Font, theme, scrollback, bell,
+scrollbar, cursor, keybindings, and the child environment are all set
+there.
 
 - `Cmd+,` opens the config file in the OS-default editor. It writes a
-  commented stub first when the file does not exist. This binding belongs
-  to falcon, not the library, and it is not rebindable.
+  commented stub first when the file does not exist. Since v0.10 the stub
+  documents every setting with its default. This binding belongs to falcon,
+  not the library, and it is not rebindable.
 - `Cmd+Shift+,` reloads the file into every open pane without restarting.
 
 Every section, key, default, and rebindable action is on the
@@ -149,12 +156,16 @@ The features that carry a working day are here:
 - Copy mode, find with regex, and keyboard link hints
 - Broadcast input for driving several hosts in lockstep
 - Session recording and playback, for demos and bug reports
-- Desktop notifications when a long command finishes
-- Shell integration: prompt jumping, failure jumping, output selection
+- Desktop notifications when a long command finishes, now for background
+  panes via `notify-after`
+- Shell integration: prompt jumping, failure jumping, output selection,
+  and tab markers for command success/failure and bell
+- Cursor style, blink, and lock as user settings and palette picks
 - Kitty Graphics Protocol, sixel, and iTerm2 images, so yazi and
   superfile render at full quality
 - Full Unicode: wide characters, emoji, ZWJ joins, and UAX#9
-  bidirectional text for right-to-left scripts
+  bidirectional text for right-to-left scripts, now measured by grapheme
+  cluster on Windows
 - `minimum-contrast`, which keeps truecolor output readable on a light
   theme
 

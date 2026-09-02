@@ -221,12 +221,18 @@ A tab you are not looking at shows a marker to the left of its title:
 
 | Marker | Meaning |
 | ------ | ------- |
-| `●` | The pane produced output |
-| `○` | It produced output, then went quiet for 10 seconds |
 | `!` | The pane rang the bell |
+| `✗` | A command finished with a non-zero exit |
+| `✓` | A command finished |
 
-Switching to the tab clears the marker. These need no shell integration.
-They follow raw output, not marks.
+A tab that has more than one draws the topmost in the table. Switching to
+the tab clears whichever marker it was showing.
+
+The `✗` / `✓` markers need the shell integration hooks above (they come
+from `OSC 133;D` marks). Without them, only the bell `!` appears. Plain
+screen output is not a marker: an app that repaints on a timer would
+otherwise light every tab forever. See [Configuration](Configuration) for the
+full model.
 
 ## Session recording and replay
 
@@ -236,7 +242,8 @@ survives the round trip. Keystrokes are captured only when explicitly
 enabled, and falcon leaves them off.
 
 `Cmd+Shift+R` toggles recording on the focused pane. Recordings land in
-the `recordings` subdirectory of the go-term config directory. The
+the `recordings` subdirectory of the falcon config directory
+(`~/.config/falcon/recordings`, previously under `go-term`). The
 `gotermrec` CLI inspects and converts them:
 
 ```bash
@@ -259,6 +266,15 @@ is a viewer path: one pane, no tabs, no shell, no workspace persistence.
 
 This is the preferred way to file a rendering bug: a recording reproduces
 the problem instead of describing it.
+
+## Cursor
+
+`cursor-style`, `cursor-blink`, and `cursor-lock` in the config file set the
+cursor a pane starts with and the one `reset` returns to. The command palette
+(`Cmd+Shift+P`, type `cursor`) also carries a row for each shape, for blink
+on/off, and for the lock — a pick there applies to every open pane for the
+session and is discarded on the next config reload. See
+[Configuration](Configuration).
 
 ## Font zoom
 

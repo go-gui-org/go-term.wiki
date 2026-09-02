@@ -6,9 +6,9 @@ You embed it into an app the way you embed a text widget. What you get is
 a real terminal: a shell over a PTY, rendered cell by cell through a
 GPU-accelerated `gui.DrawCanvas`.
 
-It targets macOS, Linux, and Windows (ConPTY). The public API is frozen at
-v0.9.0: what is documented is what v1.0.0 will keep. See
-[Embedding](Embedding) for the contract.
+It targets macOS, Linux, and Windows (ConPTY). The public API was frozen at
+v0.9.0 and held through v0.10.0: what is documented is what v1.0.0 will keep.
+See [Embedding](Embedding) for the contract.
 
 ## Terminal support
 
@@ -50,7 +50,21 @@ Falcon is the example app that ships with go-term. It is a full terminal
 emulator: tabs, split panes, workspace save and restore, a live browser
 over 602 color themes, session recording and replay, and a reloadable
 config file. It is the reference embedder for `term/workspace` and a
-daily driver on macOS.
+daily driver on macOS. Since v0.10 it keeps its config and workspace
+under `~/.config/falcon` (previously `~/.config/go-term`). See
+[Falcon](Falcon) for the new paths.
+
+## New in 0.10.0
+
+- Cursor style, blink, and lock are user settings: `cursor-style`,
+  `cursor-blink`, and `cursor-lock` in the config file and in the command
+  palette, plus `term.Cfg.CursorStyle` / `CursorLocked` and live setters.
+- Tab activity indicators now mark explicit events — bell (`!`) and
+  command end (`✗` / `✓`) via OSC 133 — not raw output. Background
+  command completion also notifies without faking window focus.
+- Blink, auto-scroll, and momentum tickers park when idle; bottom-margin
+  scroll regions feed scrollback correctly; ConPTY measures by grapheme
+  cluster on Windows.
 
 ```bash
 cd examples/falcon && go run .

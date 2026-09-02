@@ -19,8 +19,12 @@ The file is found in this order:
 3. `~/.config/go-term/config`
 4. `os.UserConfigDir()/go-term/config`
 
-Falcon uses the default location. `Cmd+,` opens the file in your editor and
-writes a commented stub first when the file does not exist.
+Falcon overrides this since v0.10: it sets `ConfigPath` to
+`~/.config/falcon/config` (beside `workspace.json`), so its config lives under
+the application name rather than the shared `go-term` directory. A bare
+`term/workspace` embedder without `ConfigPath` still uses the `go-term` path.
+`Cmd+,` opens the file in your editor and writes a commented stub first when
+the file does not exist. That binding belongs to falcon, not the library.
 
 ## Format
 
@@ -36,7 +40,7 @@ Whitespace around `=` is trimmed. Keys and values are capped at 128 bytes.
 
 `Cmd+Shift+,` (`Ctrl+Alt+,` on Windows) re-reads the file and applies it to
 every open pane without a restart. Font, theme, scrollback, bell,
-scrollbar, and every keybinding change live. `[env]` applies to panes
+scrollbar, cursor, and every keybinding change live. `[env]` applies to panes
 created after the reload.
 
 A setting deleted from the file reverts to the embedder's built-in default
@@ -75,6 +79,9 @@ JetBrains Mono Nerd Font Mono reports as `JetBrainsMono NFM`.
 | `minimum-contrast` | number | `1` (off) | WCAG ratio text is forced to reach against its cell background |
 | `middle-click-paste` | boolean | on for Linux | Paste with the middle mouse button |
 | `notify-after` | duration | `0` (off) | Notify when a command this long finishes while you look away |
+| `cursor-style` | enum | `block` | `block`, `underline`, `bar` (`beam` is alias) |
+| `cursor-blink` | boolean | off | Whether the cursor blinks |
+| `cursor-lock` | boolean | off | Pin cursor, ignore `DECSCUSR` |
 
 ```ini
 [general]
@@ -84,6 +91,9 @@ bell               = auto
 scrollbar          = 4
 minimum-contrast   = 1
 middle-click-paste = true
+cursor-style       = block
+cursor-blink       = off
+cursor-lock        = false
 ```
 
 Booleans accept `true`/`false`, `yes`/`no`, `on`/`off`, and `1`/`0`.
@@ -131,6 +141,30 @@ recognizably red.
 The clamp is render-only. The grid keeps the color the app sent, so copy,
 search, and session recordings are unaffected. It costs about 11 ns per
 cell when on.
+
+### Cursor
+
+`cursor-style` and `cursor-blink` set the cursor a pane starts with and the
+one `reset` returns to. `block` is a filled cell, `underline` a baseline
+rule, `bar` the leading edge (`beam` is an alias for `bar`).
+
+These are defaults, not overrides. An app that sends `DECSCUSR`
+(`CSI Ps SP q`) — vim switching to a bar for insert mode, fish for vi
+bindings — still changes the cursor while `cursor-lock` is off, which is
+the default.
+
+Turn `cursor-lock` on to pin the cursor: every `DECSCUSR` is dropped, and
+the configured style and blink hold for the life of the pane. Nothing is
+queued while locked, so disabling it does not suddenly apply a shape queued
+earlier.
+
+The command palette (`Cmd+Shift+P`, type `cursor`) carries a row for each
+shape, for blink on/off, and for the lock. A pick there applies to every
+open pane and to future panes, but lasts for the session only. The config
+file is the durable setting, and a reload discards the palette pick.
+
+A cursor is dimmed to 40% in an unfocused pane, and a blinking one stops
+blinking when the window or pane loses focus. Neither is configurable.
 
 ### Bell
 
@@ -313,6 +347,8 @@ scrollback         = 20000
 bell               = visual
 scrollbar          = 6
 middle-click-paste = true
+cursor-style       = block
+cursor-blink       = false
 
 [env]
 TERM_PROGRAM = Ghostty

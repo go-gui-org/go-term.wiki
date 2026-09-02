@@ -21,8 +21,10 @@ Add the module to your project:
 go get github.com/go-gui-org/go-term@latest
 ```
 
-Build against v0.9.0, the API-freeze release. What the docs document is
-what v1.0.0 keeps. A breaking change before 1.0 ships as v0.10.0.
+Build against v0.9.0, the API-freeze release, or newer v0.10.x. What the
+docs document is what v1.0.0 will keep. The v0.10 breaking change
+(`Cfg.CursorBlink` from `*bool` to `bool`, plus `CursorLocked`) is the only
+one since the freeze.
 
 ## The minimal embed
 
@@ -97,7 +99,9 @@ selects the built-in default.
 | `MinimumContrast` | WCAG ratio floor, 1.0–21.0, applied at render time |
 | `MiddleClickPaste` | Middle-click pastes. Off by default |
 | `NotifyAfter` | Notify when a long command finishes while you look away |
-| `CursorBlink` | Force cursor blinking on or off. Nil honors the child's DECSCUSR request |
+| `CursorStyle` | Initial cursor shape: `block`, `underline`, `bar` (exported `term.CursorStyle`) |
+| `CursorBlink` | Whether the cursor blinks. Seeds the cursor, not an override |
+| `CursorLocked` | When true, ignore the child's `DECSCUSR` shape/blink changes |
 | `AllowOSC52Write` | Permit child programs to write the clipboard. Off by default |
 | `DisableGraphics` | Skip sixel, Kitty, and iTerm2 image decoding |
 | `NoWindowHandler` | Do not install a window event handler. Set for pane managers |
@@ -121,7 +125,8 @@ Use `Cfg.OnExit` to detect child death. Use `Term.Alive` to poll it.
 The exported methods are safe to call from any goroutine: `View`, `Close`,
 `Cwd`, `Theme`, `SetTheme`, `Rows`, `Cols`, `Write`, `PID`, `Alive`,
 `SetFocused`, `HandleWindowEvent`, `SetMinimumContrast`, `SetKeyBindings`,
-`SetNotifyAfter`, `StartRecording`, `StopRecording`, `SendInput`.
+`SetNotifyAfter`, `SetCursorStyle`, `SetCursorBlink`, `SetCursorLocked`,
+`StartRecording`, `StopRecording`, `SendInput`.
 
 ## Callbacks
 
@@ -131,7 +136,7 @@ The exported methods are safe to call from any goroutine: `View`, `Close`,
 | -------- | ----- | ------ |
 | `OnTitle` | The child sets the window title (OSC 0/1/2) | main |
 | `OnNotify` | A child asks for a desktop notification (OSC 9/777) | background |
-| `OnActivity` | Output changed the screen, or the bell rang | main |
+| `OnActivity` | Bell or OSC 133 command end (`ActivityKind`: `Bell`, `CommandDone`, `CommandFailed`) | main |
 | `OnExit` | The child process exits | reader |
 | `OnClickFocus` | The user clicks the canvas | main |
 | `OnInput` | User input is about to go to the child | main |
@@ -144,8 +149,10 @@ per pane.
 write and cannot suppress it. A pane manager mirrors input to sibling panes
 with it. Mouse reporting and focus reports are excluded on purpose.
 
-`OnActivity` fires at most once per PTY read, not per cell. A bell outranks
-plain output in the kind it reports.
+`OnActivity` fires once per explicit event — a `BEL` or an OSC 133 `D` mark —
+not per PTY read. Plain screen output is not reported: a timer-driven app
+would otherwise mark every background tab permanently. Command kinds need
+shell integration (OSC 133).
 
 ## Themes
 
@@ -256,17 +263,21 @@ version-mismatched file. A bad workspace file never blocks startup.
 
 `workspace.DefaultWorkspacePath` and `workspace.DefaultConfigPath` return
 the standard locations, resolved against `$XDG_CONFIG_HOME`,
-`~/.config`, or `os.UserConfigDir()`.
+`~/.config`, or `os.UserConfigDir()` (`<base>/go-term/config` and
+`<base>/go-term/workspace.json`).
 
-Falcon restores on startup and saves on quit, with two paths so a read-only
-template layout is possible. See [Falcon](Falcon).
+Falcon overrides both since v0.10: it derives
+`<base>/falcon/config` and `<base>/falcon/workspace.json` from the default
+and passes them as `Cfg.ConfigPath` / `SavePath`, so both files live under
+the application name. It restores on startup and saves on quit, with two
+paths so a read-only template layout is possible. See [Falcon](Falcon).
 
 ### The config file
 
 The workspace layer reads the user config file: an INI-style file that
-overrides fonts, theme, scrollback, bell, keybindings, and the child
-environment. It can be reloaded without restarting. The full reference is
-on the [Configuration](Configuration) page.
+overrides fonts, theme, scrollback, bell, scrollbar, cursor, keybindings,
+and the child environment. It can be reloaded without restarting. The full
+reference is on the [Configuration](Configuration) page.
 
 ## Session replay
 
@@ -316,9 +327,15 @@ GOTERM_LATENCY=1 go run . # in examples/falcon
 
 ## API stability
 
-The public surface is frozen at v0.9.0, the release where the export audit
-and Godoc pass landed. What the docs document is what v1.0.0 keeps. Build
-against v0.9.0. A breaking change before 1.0 ships as v0.10.0.
+The public surface was frozen at v0.9.0, the release where the export audit
+and Godoc pass landed, and held through v0.10.0. What the docs document is
+what v1.0.0 keeps. Build against v0.9.0 or newer.
+
+v0.10.0 shipped one breaking change: `Cfg.CursorBlink` from `*bool` to `bool`
+(now seeds rather than overrides; the override half moved to the new
+`Cfg.CursorLocked` which covers shape and blink together) and the internal
+`cursorShape` became the exported `term.CursorStyle`. `nil` becomes `false`;
+`*true` becomes `CursorBlink: true, CursorLocked: true`.
 
 The kept surface is deliberately small — the widget, themes, actions,
 recording and replay, the live setters, and the activity/input taps.
